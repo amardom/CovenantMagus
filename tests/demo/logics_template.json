@@ -1,0 +1,596 @@
+{
+  "contract_name": "Corning Energy / Citizens Bank - September 12, 2024",
+  "model_status": "DRAFT_UNAPPROVED",
+  "assumptions": [
+    "Fictional company and financial data. Based on the Corning Energy / Citizens Bank agreement dated September 12, 2024; no client relationship or endorsement is implied.",
+    "DRAFT MODEL - NOT SIGNED. Ratios use final half-up rounding to two decimals: debt/capitalization < 0.655 and interest coverage >= 1.995. PDF page numbers include the cover.",
+    "Cure interpretation pending agreement: the same eligible cash may cure both tests, with only the maximum required amount recognized. Historical equity must already be included in equity without double counting.",
+    "Conservative timing interpretation: cash arrives strictly before the cure deadline. Deadline offsets are supplied facts, calculated from the reporting due date plus 10 New York banking Business Days; calendar validation is outside this model.",
+    "CFO confirms contract-defined debt, equity, trailing-four-quarter EBITDA and interest, including contractual exclusions and no duplicate add-backs. Positive capitalization and interest define this demo's supported domain.",
+    "All periods assume the agreement remains in force. Testing begins September 30, 2024. Historical cure amounts are original eligible amounts for quarters inside the current four-quarter computation period, not fresh contributions.",
+    "Each quarter is self-contained. Historical elections, recognized amounts and lifetime counts are explicit inputs; their supporting evidence remains subject to review. No signature or legal validation is simulated.",
+    "Demo cure deadlines are illustrative: 59 calendar days after each quarter end, not a validated contractual calendar. Receipt-date consistency is enforced whenever cash_received is positive; zero receipt offsets are placeholders when cash_received is zero."
+  ],
+  "variables": [
+    {
+      "name": "debt",
+      "definition": "Contract-defined consolidated indebtedness; USD at quarter end",
+      "definition_page": 12,
+      "role": "input",
+      "label": "Consolidated debt"
+    },
+    {
+      "name": "equity",
+      "definition": "Consolidated shareholders equity; USD at quarter end; exclude the current cure being tested",
+      "definition_page": 12,
+      "role": "input",
+      "label": "Shareholders equity"
+    },
+    {
+      "name": "ebitda",
+      "definition": "Contract-defined EBITDA over the four-quarter computation period; USD before cure adjustments",
+      "definition_page": 15,
+      "role": "input",
+      "label": "EBITDA before cure adjustments"
+    },
+    {
+      "name": "interest",
+      "definition": "Contract-defined interest expense over the four-quarter computation period; USD",
+      "definition_page": 19,
+      "role": "input",
+      "label": "Interest expense"
+    },
+    {
+      "name": "prior_cure_exercises",
+      "definition": "Lifetime cure exercises before the current quarter; integer",
+      "definition_page": 67,
+      "role": "input",
+      "label": "Earlier lifetime cure exercises"
+    },
+    {
+      "name": "current_cure_elected",
+      "definition": "Current quarter cure election; 0 or 1",
+      "definition_page": 66,
+      "role": "input",
+      "label": "Current cure election"
+    },
+    {
+      "name": "cash_received",
+      "definition": "Actual eligible equity cash received for this cure; USD, whole cents",
+      "definition_page": 66,
+      "role": "input",
+      "label": "Eligible equity cash received"
+    },
+    {
+      "name": "notice_written",
+      "definition": "Written notice; 0 or 1",
+      "definition_page": 66,
+      "role": "input",
+      "label": "Written notice"
+    },
+    {
+      "name": "notice_irrevocable",
+      "definition": "Irrevocable notice; 0 or 1",
+      "definition_page": 66,
+      "role": "input",
+      "label": "Irrevocable notice"
+    },
+    {
+      "name": "notice_effectively_delivered",
+      "definition": "Notice effective under section 9.1; 0 or 1",
+      "definition_page": 67,
+      "role": "input",
+      "label": "Effective delivery of notice"
+    },
+    {
+      "name": "notice_days_relative_to_deadline",
+      "definition": "Notice delivery calendar-day offset from cure deadline; negative means earlier",
+      "definition_page": 66,
+      "role": "input",
+      "label": "Notice date relative to cure deadline"
+    },
+    {
+      "name": "deadline_days_after_testing_date",
+      "definition": "Reviewed cure deadline calendar-day offset after quarter end; positive integer. Calculated from the applicable reporting due date plus 10 New York banking Business Days.",
+      "definition_page": 66,
+      "role": "input",
+      "label": "Cure deadline after quarter end"
+    },
+    {
+      "name": "cash_days_after_testing_date",
+      "definition": "Cash receipt calendar-day offset after quarter end",
+      "definition_page": 66,
+      "role": "input",
+      "label": "Cash receipt date after quarter end"
+    },
+    {
+      "name": "cash_days_relative_to_deadline",
+      "definition": "Cash receipt calendar-day offset from cure deadline",
+      "definition_page": 66,
+      "role": "input",
+      "label": "Cash receipt date relative to cure deadline"
+    },
+    {
+      "name": "assessment_days_relative_to_deadline",
+      "definition": "Assessment calendar-day offset from cure deadline; prevents recognizing future receipts or notices",
+      "definition_page": 66,
+      "role": "input",
+      "label": "Assessment date relative to cure deadline"
+    },
+    {
+      "name": "common_equity",
+      "definition": "Cash is common equity; 0 or 1",
+      "definition_page": 66,
+      "role": "input",
+      "label": "Common equity contribution"
+    },
+    {
+      "name": "closing_date_preferred_equity",
+      "definition": "Cash is preferred equity of the type issued at closing; 0 or 1",
+      "definition_page": 66,
+      "role": "input",
+      "label": "Preferred equity of the closing-date type"
+    },
+    {
+      "name": "other_equity_terms_accepted",
+      "definition": "Other equity terms accepted by lender; 0 or 1",
+      "definition_page": 66,
+      "role": "input",
+      "label": "Other equity accepted by lender"
+    },
+    {
+      "name": "historical_ebitda_cure_q_minus_1",
+      "definition": "Original recognized EBITDA cure in quarter t-1, inside current computation period; USD",
+      "definition_page": 66,
+      "role": "input",
+      "label": "Historical EBITDA cure: 1 quarter earlier"
+    },
+    {
+      "name": "cure_used_q_minus_1",
+      "definition": "Cure exercised in quarter t-1; 0 or 1",
+      "definition_page": 67,
+      "role": "input",
+      "label": "Cure exercised: 1 quarter earlier"
+    },
+    {
+      "name": "historical_ebitda_cure_q_minus_2",
+      "definition": "Original recognized EBITDA cure in quarter t-2, inside current computation period; USD",
+      "definition_page": 66,
+      "role": "input",
+      "label": "Historical EBITDA cure: 2 quarters earlier"
+    },
+    {
+      "name": "cure_used_q_minus_2",
+      "definition": "Cure exercised in quarter t-2; 0 or 1",
+      "definition_page": 67,
+      "role": "input",
+      "label": "Cure exercised: 2 quarters earlier"
+    },
+    {
+      "name": "historical_ebitda_cure_q_minus_3",
+      "definition": "Original recognized EBITDA cure in quarter t-3, inside current computation period; USD",
+      "definition_page": 66,
+      "role": "input",
+      "label": "Historical EBITDA cure: 3 quarters earlier"
+    },
+    {
+      "name": "cure_used_q_minus_3",
+      "definition": "Cure exercised in quarter t-3; 0 or 1",
+      "definition_page": 67,
+      "role": "input",
+      "label": "Cure exercised: 3 quarters earlier"
+    },
+    {
+      "name": "capitalization_before",
+      "definition": "Debt plus equity before current cure",
+      "definition_page": 12,
+      "role": "derived",
+      "label": "Capitalization before current cure"
+    },
+    {
+      "name": "ebitda_before",
+      "definition": "EBITDA plus eligible historical cure amounts",
+      "definition_page": 66,
+      "role": "derived",
+      "label": "EBITDA including historical cures"
+    },
+    {
+      "name": "debt_ratio_before",
+      "definition": "Debt/capitalization before current cure; unrounded",
+      "definition_page": 62,
+      "role": "derived",
+      "label": "Debt ratio before current cure"
+    },
+    {
+      "name": "coverage_before",
+      "definition": "EBITDA/interest before current cure; unrounded",
+      "definition_page": 62,
+      "role": "derived",
+      "label": "Interest coverage before current cure"
+    },
+    {
+      "name": "required_debt_cure",
+      "definition": "Smallest whole-cent cure needed for debt test",
+      "definition_page": 66,
+      "role": "derived",
+      "label": "Cure needed for debt ratio"
+    },
+    {
+      "name": "required_coverage_cure",
+      "definition": "Smallest whole-cent cure needed for coverage test",
+      "definition_page": 66,
+      "role": "derived",
+      "label": "Cure needed for interest coverage"
+    },
+    {
+      "name": "required_cure",
+      "definition": "Maximum of the two required cure amounts; interpretation pending",
+      "definition_page": 66,
+      "role": "derived",
+      "label": "Total cure needed"
+    },
+    {
+      "name": "recognized_cure",
+      "definition": "Current cash recognized only if all modeled cure requirements hold",
+      "definition_page": 66,
+      "role": "derived",
+      "label": "Current cure amount recognized"
+    },
+    {
+      "name": "capitalization_after",
+      "definition": "Capitalization after eligible current cure, if debt test needs it",
+      "definition_page": 66,
+      "role": "derived",
+      "label": "Capitalization after current cure"
+    },
+    {
+      "name": "ebitda_after",
+      "definition": "EBITDA after eligible current cure, if coverage test needs it",
+      "definition_page": 66,
+      "role": "derived",
+      "label": "EBITDA after current cure"
+    },
+    {
+      "name": "debt_ratio_after",
+      "definition": "Final debt/capitalization ratio; unrounded",
+      "definition_page": 62,
+      "role": "derived",
+      "label": "Final debt ratio"
+    },
+    {
+      "name": "coverage_after",
+      "definition": "Final EBITDA/interest ratio; unrounded",
+      "definition_page": 62,
+      "role": "derived",
+      "label": "Final interest coverage"
+    }
+  ],
+  "logical_conditions": [
+    {
+      "id": 1,
+      "formula": "And(Or(current_cure_elected == 0, current_cure_elected == 1), Or(notice_written == 0, notice_written == 1), Or(notice_irrevocable == 0, notice_irrevocable == 1), Or(notice_effectively_delivered == 0, notice_effectively_delivered == 1), Or(common_equity == 0, common_equity == 1), Or(closing_date_preferred_equity == 0, closing_date_preferred_equity == 1), Or(other_equity_terms_accepted == 0, other_equity_terms_accepted == 1), Or(cure_used_q_minus_1 == 0, cure_used_q_minus_1 == 1), Or(cure_used_q_minus_2 == 0, cure_used_q_minus_2 == 1), Or(cure_used_q_minus_3 == 0, cure_used_q_minus_3 == 1))",
+      "evidence": "Boolean input domains; modeling validation",
+      "evidence_page": 67,
+      "kind": "domain",
+      "presentation": {
+        "title": "Yes / no answers",
+        "paragraphs": [
+          "Use 1 for yes and 0 for no. This applies to the current cure election, the three notice confirmations, the three permitted equity-type confirmations and cure exercise in each of the three previous quarters."
+        ],
+        "formula": "And(Or(current_cure_elected == 0, current_cure_elected == 1), Or(notice_written == 0, notice_written == 1), Or(notice_irrevocable == 0, notice_irrevocable == 1), Or(notice_effectively_delivered == 0, notice_effectively_delivered == 1), Or(common_equity == 0, common_equity == 1), Or(closing_date_preferred_equity == 0, closing_date_preferred_equity == 1), Or(other_equity_terms_accepted == 0, other_equity_terms_accepted == 1), Or(cure_used_q_minus_1 == 0, cure_used_q_minus_1 == 1), Or(cure_used_q_minus_2 == 0, cure_used_q_minus_2 == 1), Or(cure_used_q_minus_3 == 0, cure_used_q_minus_3 == 1))"
+      }
+    },
+    {
+      "id": 2,
+      "formula": "And(debt >= 0, cash_received >= 0, cash_received * 100 == ToReal(ToInt(cash_received * 100)), capitalization_before > 0, interest > 0)",
+      "evidence": "Supported numerical domain; positive denominators are a demo assumption",
+      "evidence_page": 12,
+      "kind": "domain",
+      "presentation": {
+        "title": "Valid amounts and supported scope",
+        "paragraphs": [
+          "Debt and eligible equity cash received must each be zero or positive. Cash received must be stated in whole cents.",
+          "Capitalization before the current cure and interest expense must each be strictly positive. These positive-denominator requirements define the supported scope of this model; they are not additional contractual covenants."
+        ],
+        "formula": "And(debt >= 0, cash_received >= 0, cash_received * 100 == ToReal(ToInt(cash_received * 100)), capitalization_before > 0, interest > 0)"
+      }
+    },
+    {
+      "id": 3,
+      "formula": "And(prior_cure_exercises == ToReal(ToInt(prior_cure_exercises)), prior_cure_exercises >= 0, prior_cure_exercises <= 3, prior_cure_exercises >= cure_used_q_minus_1 + cure_used_q_minus_2 + cure_used_q_minus_3, cure_used_q_minus_1 + cure_used_q_minus_2 <= 1, cure_used_q_minus_2 + cure_used_q_minus_3 <= 1)",
+      "evidence": "Section 8.4 historical election limits and input consistency",
+      "evidence_page": 67,
+      "kind": "domain",
+      "presentation": {
+        "title": "Historical cure frequency",
+        "paragraphs": [
+          "The lifetime number of earlier cure exercises must be a whole number from 0 to 3. It must be at least the number of exercises reported across the three previous quarters.",
+          "Among quarters one and two before the current quarter, no more than one may have a cure exercise. The same restriction applies to quarters two and three before the current quarter. This prevents consecutive exercises in that history."
+        ],
+        "formula": "And(prior_cure_exercises == ToReal(ToInt(prior_cure_exercises)), prior_cure_exercises >= 0, prior_cure_exercises <= 3, prior_cure_exercises >= cure_used_q_minus_1 + cure_used_q_minus_2 + cure_used_q_minus_3, cure_used_q_minus_1 + cure_used_q_minus_2 <= 1, cure_used_q_minus_2 + cure_used_q_minus_3 <= 1)"
+      }
+    },
+    {
+      "id": 4,
+      "formula": "And(historical_ebitda_cure_q_minus_1 >= 0, historical_ebitda_cure_q_minus_1 * 100 == ToReal(ToInt(historical_ebitda_cure_q_minus_1 * 100)), Or(cure_used_q_minus_1 == 1, historical_ebitda_cure_q_minus_1 == 0))",
+      "evidence": "Section 8.4 historical cure facts; whole cents",
+      "evidence_page": 66,
+      "kind": "domain",
+      "presentation": {
+        "title": "Historical EBITDA cure: 1 quarter earlier",
+        "paragraphs": [
+          "The historical amount must be zero or positive and stated in whole cents.",
+          "If no cure was exercised 1 quarter before the current quarter, its historical EBITDA cure amount must be zero. An exercise does not by itself require a positive EBITDA adjustment: a debt-only cure may leave this amount at zero."
+        ],
+        "formula": "And(historical_ebitda_cure_q_minus_1 >= 0, historical_ebitda_cure_q_minus_1 * 100 == ToReal(ToInt(historical_ebitda_cure_q_minus_1 * 100)), Or(cure_used_q_minus_1 == 1, historical_ebitda_cure_q_minus_1 == 0))"
+      }
+    },
+    {
+      "id": 5,
+      "formula": "And(historical_ebitda_cure_q_minus_2 >= 0, historical_ebitda_cure_q_minus_2 * 100 == ToReal(ToInt(historical_ebitda_cure_q_minus_2 * 100)), Or(cure_used_q_minus_2 == 1, historical_ebitda_cure_q_minus_2 == 0))",
+      "evidence": "Section 8.4 historical cure facts; whole cents",
+      "evidence_page": 66,
+      "kind": "domain",
+      "presentation": {
+        "title": "Historical EBITDA cure: 2 quarters earlier",
+        "paragraphs": [
+          "The historical amount must be zero or positive and stated in whole cents.",
+          "If no cure was exercised 2 quarters before the current quarter, its historical EBITDA cure amount must be zero. An exercise does not by itself require a positive EBITDA adjustment: a debt-only cure may leave this amount at zero."
+        ],
+        "formula": "And(historical_ebitda_cure_q_minus_2 >= 0, historical_ebitda_cure_q_minus_2 * 100 == ToReal(ToInt(historical_ebitda_cure_q_minus_2 * 100)), Or(cure_used_q_minus_2 == 1, historical_ebitda_cure_q_minus_2 == 0))"
+      }
+    },
+    {
+      "id": 6,
+      "formula": "And(historical_ebitda_cure_q_minus_3 >= 0, historical_ebitda_cure_q_minus_3 * 100 == ToReal(ToInt(historical_ebitda_cure_q_minus_3 * 100)), Or(cure_used_q_minus_3 == 1, historical_ebitda_cure_q_minus_3 == 0))",
+      "evidence": "Section 8.4 historical cure facts; whole cents",
+      "evidence_page": 66,
+      "kind": "domain",
+      "presentation": {
+        "title": "Historical EBITDA cure: 3 quarters earlier",
+        "paragraphs": [
+          "The historical amount must be zero or positive and stated in whole cents.",
+          "If no cure was exercised 3 quarters before the current quarter, its historical EBITDA cure amount must be zero. An exercise does not by itself require a positive EBITDA adjustment: a debt-only cure may leave this amount at zero."
+        ],
+        "formula": "And(historical_ebitda_cure_q_minus_3 >= 0, historical_ebitda_cure_q_minus_3 * 100 == ToReal(ToInt(historical_ebitda_cure_q_minus_3 * 100)), Or(cure_used_q_minus_3 == 1, historical_ebitda_cure_q_minus_3 == 0))"
+      }
+    },
+    {
+      "id": 7,
+      "formula": "And(notice_days_relative_to_deadline == ToReal(ToInt(notice_days_relative_to_deadline)), cash_days_after_testing_date == ToReal(ToInt(cash_days_after_testing_date)), cash_days_relative_to_deadline == ToReal(ToInt(cash_days_relative_to_deadline)), assessment_days_relative_to_deadline == ToReal(ToInt(assessment_days_relative_to_deadline)), deadline_days_after_testing_date == ToReal(ToInt(deadline_days_after_testing_date)), deadline_days_after_testing_date > 0, Or(cash_received == 0, cash_days_after_testing_date == deadline_days_after_testing_date + cash_days_relative_to_deadline))",
+      "evidence": "Calendar-day integer domains and consistency of cash receipt offsets; modeling validation",
+      "evidence_page": 66,
+      "kind": "domain",
+      "presentation": {
+        "title": "Calendar-day inputs",
+        "paragraphs": [
+          "The notice date, cash receipt date and assessment date offsets must be whole calendar days.",
+          "For offsets relative to the cure deadline, a negative number means before the deadline, zero means on it, and a positive number means after it. The cure deadline is supplied as a reviewed calendar fact: 10 New York banking Business Days after the applicable reporting due date.",
+          "The cure deadline offset after quarter end must be a positive whole number of calendar days.",
+          "When cash received is positive: Cash receipt days after quarter end = Cure deadline days after quarter end + Cash receipt days relative to the cure deadline. This ensures both offsets describe the same receipt date.",
+          "When no cash is received, the receipt offsets may be zero placeholders and this date identity does not apply. Calendar computation of the reviewed deadline remains outside the solver."
+        ],
+        "formula": "And(notice_days_relative_to_deadline == ToReal(ToInt(notice_days_relative_to_deadline)), cash_days_after_testing_date == ToReal(ToInt(cash_days_after_testing_date)), cash_days_relative_to_deadline == ToReal(ToInt(cash_days_relative_to_deadline)), assessment_days_relative_to_deadline == ToReal(ToInt(assessment_days_relative_to_deadline)), deadline_days_after_testing_date == ToReal(ToInt(deadline_days_after_testing_date)), deadline_days_after_testing_date > 0, Or(cash_received == 0, cash_days_after_testing_date == deadline_days_after_testing_date + cash_days_relative_to_deadline))"
+      }
+    },
+    {
+      "id": 8,
+      "formula": "capitalization_before == debt + equity",
+      "evidence": "Definition of Consolidated Capitalization",
+      "evidence_page": 12,
+      "kind": "definition",
+      "presentation": {
+        "title": "Capitalization before current cure",
+        "paragraphs": [
+          "Capitalization before current cure = Consolidated debt + Shareholders equity."
+        ],
+        "formula": "capitalization_before == debt + equity"
+      }
+    },
+    {
+      "id": 9,
+      "formula": "ebitda_before == ebitda + historical_ebitda_cure_q_minus_1 + historical_ebitda_cure_q_minus_2 + historical_ebitda_cure_q_minus_3",
+      "evidence": "Section 8.4 carry cure into computation periods containing the cured quarter",
+      "evidence_page": 66,
+      "kind": "definition",
+      "presentation": {
+        "title": "EBITDA including historical cures",
+        "paragraphs": [
+          "EBITDA including historical cures = EBITDA before cure adjustments + Eligible historical EBITDA cure amounts from each of the three previous quarters.",
+          "These are original recognized amounts for cured quarters within the current four-quarter computation period. Each amount is supplied explicitly in this quarter's inputs; no earlier solver result is read."
+        ],
+        "formula": "ebitda_before == ebitda + historical_ebitda_cure_q_minus_1 + historical_ebitda_cure_q_minus_2 + historical_ebitda_cure_q_minus_3"
+      }
+    },
+    {
+      "id": 10,
+      "formula": "debt_ratio_before == debt / capitalization_before",
+      "evidence": "Section 7.12(a)",
+      "evidence_page": 62,
+      "kind": "definition",
+      "presentation": {
+        "title": "Debt ratio before current cure",
+        "paragraphs": [
+          "Debt ratio before current cure = Consolidated debt / Capitalization before current cure."
+        ],
+        "formula": "debt_ratio_before == debt / capitalization_before"
+      }
+    },
+    {
+      "id": 11,
+      "formula": "coverage_before == ebitda_before / interest",
+      "evidence": "Interest Coverage Ratio definition",
+      "evidence_page": 19,
+      "kind": "definition",
+      "presentation": {
+        "title": "Interest coverage before current cure",
+        "paragraphs": [
+          "Interest coverage before current cure = EBITDA including historical cures / Interest expense."
+        ],
+        "formula": "coverage_before == ebitda_before / interest"
+      }
+    },
+    {
+      "id": 12,
+      "formula": "required_debt_cure == If(debt_ratio_before < 0.655, 0, ToReal(ToInt(100 * (200 * debt / 131 - capitalization_before)) + 1) / 100)",
+      "evidence": "Sections 1.5, 7.12(a), 8.4; strict rounding boundary, whole-cent minimum",
+      "evidence_page": 28,
+      "kind": "definition",
+      "presentation": {
+        "title": "Cure needed for the debt ratio",
+        "paragraphs": [
+          "If the debt ratio before the current cure is strictly below 0.655, the required debt cure is zero.",
+          "Otherwise, find the smallest amount in whole cents that makes the ratio strictly below 0.655 after adding that amount to capitalization.",
+          "The amount must be strictly greater than (Consolidated debt / 0.655) minus Capitalization before current cure. If that gap is already an exact whole-cent amount, one extra cent is required.",
+          "This raw boundary represents a displayed maximum of 0.65 under the draft two-decimal half-up rounding interpretation."
+        ],
+        "formula": "required_debt_cure == If(debt_ratio_before < 0.655, 0, ToReal(ToInt(100 * (200 * debt / 131 - capitalization_before)) + 1) / 100)"
+      }
+    },
+    {
+      "id": 13,
+      "formula": "required_coverage_cure == If(coverage_before >= 1.995, 0, -ToReal(ToInt(-100 * (399 * interest / 200 - ebitda_before))) / 100)",
+      "evidence": "Sections 1.5, 7.12(b), 8.4; inclusive rounding boundary, whole-cent minimum",
+      "evidence_page": 28,
+      "kind": "definition",
+      "presentation": {
+        "title": "Cure needed for interest coverage",
+        "paragraphs": [
+          "If interest coverage before the current cure is at least 1.995, the required coverage cure is zero.",
+          "Otherwise: Required coverage cure = (1.995 x Interest expense) minus EBITDA including historical cures, rounded upward to the next whole cent if necessary.",
+          "The amount may equal that gap when the gap is already in whole cents. The raw boundary 1.995 represents a displayed minimum of 2.00 under the draft rounding interpretation."
+        ],
+        "formula": "required_coverage_cure == If(coverage_before >= 1.995, 0, -ToReal(ToInt(-100 * (399 * interest / 200 - ebitda_before))) / 100)"
+      }
+    },
+    {
+      "id": 14,
+      "formula": "required_cure == If(required_debt_cure > required_coverage_cure, required_debt_cure, required_coverage_cure)",
+      "evidence": "Section 8.4; maximum interpretation pending sign-off",
+      "evidence_page": 66,
+      "kind": "definition",
+      "presentation": {
+        "title": "Total cure needed",
+        "paragraphs": [
+          "Total cure needed = The larger of the cure needed for the debt ratio and the cure needed for interest coverage.",
+          "This uses the same eligible cash for both tests when both need a cure. Using the maximum rather than adding the two amounts is an interpretation pending agreement."
+        ],
+        "formula": "required_cure == If(required_debt_cure > required_coverage_cure, required_debt_cure, required_coverage_cure)"
+      }
+    },
+    {
+      "id": 15,
+      "formula": "recognized_cure == If(And(current_cure_elected == 1, required_cure > 0, cure_used_q_minus_1 == 0, cure_used_q_minus_1 + cure_used_q_minus_2 + cure_used_q_minus_3 + 1 <= 2, prior_cure_exercises + 1 <= 3, notice_written == 1, notice_irrevocable == 1, notice_effectively_delivered == 1, notice_days_relative_to_deadline <= 0, cash_days_after_testing_date > 0, cash_days_relative_to_deadline < 0, notice_days_relative_to_deadline <= assessment_days_relative_to_deadline, cash_days_relative_to_deadline <= assessment_days_relative_to_deadline, Or(common_equity == 1, closing_date_preferred_equity == 1, other_equity_terms_accepted == 1), cash_received >= required_cure), required_cure, 0)",
+      "evidence": "Section 8.4 cure eligibility, limits, receipt and notice; strict receipt deadline is a draft interpretation",
+      "evidence_page": 66,
+      "kind": "definition",
+      "presentation": {
+        "title": "Recognition of the current cure",
+        "paragraphs": [
+          "Recognize the total cure needed only when ALL the following requirements hold:",
+          "- A current cure has been elected and the total cure needed is greater than zero.",
+          "- No cure was exercised in the immediately preceding quarter.",
+          "- Including the current exercise, no more than two cures occur across the current and three preceding quarters.",
+          "- Including the current exercise, no more than three cures have occurred over the lifetime of the agreement.",
+          "- The notice is written, irrevocable and effectively delivered.",
+          "- The notice is delivered on or before the cure deadline.",
+          "- Cash is received strictly after the testing quarter end and strictly before the cure deadline. The strict receipt deadline is a draft interpretation.",
+          "- Both effective notice delivery and cash receipt have occurred on or before the assessment date.",
+          "- At least ONE permitted equity type applies: common equity; preferred equity of the closing-date type; or other equity whose terms the lender has accepted.",
+          "- Eligible equity cash received is at least the total cure needed.",
+          "When every requirement holds: Current cure amount recognized = Total cure needed. Otherwise: Current cure amount recognized = Zero.",
+          "Any cash above the amount needed is not recognized as a cure."
+        ],
+        "formula": "recognized_cure == If(And(current_cure_elected == 1, required_cure > 0, cure_used_q_minus_1 == 0, cure_used_q_minus_1 + cure_used_q_minus_2 + cure_used_q_minus_3 + 1 <= 2, prior_cure_exercises + 1 <= 3, notice_written == 1, notice_irrevocable == 1, notice_effectively_delivered == 1, notice_days_relative_to_deadline <= 0, cash_days_after_testing_date > 0, cash_days_relative_to_deadline < 0, notice_days_relative_to_deadline <= assessment_days_relative_to_deadline, cash_days_relative_to_deadline <= assessment_days_relative_to_deadline, Or(common_equity == 1, closing_date_preferred_equity == 1, other_equity_terms_accepted == 1), cash_received >= required_cure), required_cure, 0)"
+      }
+    },
+    {
+      "id": 16,
+      "formula": "capitalization_after == capitalization_before + If(required_debt_cure > 0, recognized_cure, 0)",
+      "evidence": "Section 8.4 capitalization adjustment only where applicable",
+      "evidence_page": 66,
+      "kind": "definition",
+      "presentation": {
+        "title": "Capitalization after current cure",
+        "paragraphs": [
+          "If the debt ratio needs a cure: Capitalization after current cure = Capitalization before current cure + Current cure amount recognized.",
+          "Otherwise, capitalization after current cure equals capitalization before current cure."
+        ],
+        "formula": "capitalization_after == capitalization_before + If(required_debt_cure > 0, recognized_cure, 0)"
+      }
+    },
+    {
+      "id": 17,
+      "formula": "ebitda_after == ebitda_before + If(required_coverage_cure > 0, recognized_cure, 0)",
+      "evidence": "Section 8.4 EBITDA adjustment only where applicable",
+      "evidence_page": 66,
+      "kind": "definition",
+      "presentation": {
+        "title": "EBITDA after current cure",
+        "paragraphs": [
+          "If interest coverage needs a cure: EBITDA after current cure = EBITDA including historical cures + Current cure amount recognized.",
+          "Otherwise, EBITDA after current cure equals EBITDA including historical cures."
+        ],
+        "formula": "ebitda_after == ebitda_before + If(required_coverage_cure > 0, recognized_cure, 0)"
+      }
+    },
+    {
+      "id": 18,
+      "formula": "debt_ratio_after == debt / capitalization_after",
+      "evidence": "Section 7.12(a)",
+      "evidence_page": 62,
+      "kind": "definition",
+      "presentation": {
+        "title": "Final debt ratio",
+        "paragraphs": [
+          "Final debt ratio = Consolidated debt / Capitalization after current cure."
+        ],
+        "formula": "debt_ratio_after == debt / capitalization_after"
+      }
+    },
+    {
+      "id": 19,
+      "formula": "coverage_after == ebitda_after / interest",
+      "evidence": "Section 7.12(b)",
+      "evidence_page": 62,
+      "kind": "definition",
+      "presentation": {
+        "title": "Final interest coverage",
+        "paragraphs": [
+          "Final interest coverage = EBITDA after current cure / Interest expense."
+        ],
+        "formula": "coverage_after == ebitda_after / interest"
+      }
+    },
+    {
+      "id": 20,
+      "formula": "debt_ratio_after < 0.655",
+      "evidence": "Sections 7.12(a), 1.5; maximum displayed ratio 0.65",
+      "evidence_page": 62,
+      "kind": "covenant",
+      "presentation": {
+        "title": "Maximum debt ratio",
+        "paragraphs": [
+          "The final debt ratio, rounded half-up to two decimal places, must not exceed 0.65.",
+          "Equivalent exact test used by the solver: Final debt ratio must be strictly less than 0.655. The rounding interpretation remains subject to review."
+        ],
+        "formula": "debt_ratio_after < 0.655"
+      }
+    },
+    {
+      "id": 21,
+      "formula": "coverage_after >= 1.995",
+      "evidence": "Sections 7.12(b), 1.5; minimum displayed ratio 2.00",
+      "evidence_page": 62,
+      "kind": "covenant",
+      "presentation": {
+        "title": "Minimum interest coverage",
+        "paragraphs": [
+          "Final interest coverage, rounded half-up to two decimal places, must be at least 2.00.",
+          "Equivalent exact test used by the solver: Final interest coverage must be at least 1.995. The rounding interpretation remains subject to review."
+        ],
+        "formula": "coverage_after >= 1.995"
+      }
+    }
+  ]
+}
